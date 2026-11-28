@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes Library</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --accent: #7c3aed;
+      --bg: #f4f5ff;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dfe2f5;
+      --danger: #dc2626;
+      --pdf: #e11d48;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* ---------- Header ---------- */
+    .hero {
+      padding: 36px 16px 70px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+    }
+
+    .hero-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 { margin: 0; font-size: 2rem; }
+    .hero p { margin: 6px 0 0; opacity: 0.9; }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    }
+
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-light {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-light:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+
+    /* ---------- Toolbar ---------- */
+    .wrap { max-width: 1000px; margin: -40px auto 40px; padding: 0 16px; }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 14px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(79, 70, 229, 0.15);
+    }
+
+    .search {
+      flex: 1 1 240px;
+      padding: 12px 14px;
+      font: inherit;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fafaff;
+    }
+
+    .search:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+      background: #fff;
+    }
+
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .pill {
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .count { margin: 18px 4px 10px; color: var(--muted); font-size: 0.9rem; }
+
+    /* ---------- Notes grid ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .note {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: pop 0.25s ease;
+    }
+
+    .note:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(79, 70, 229, 0.14); }
+
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .note h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+    .note .date { margin-top: 4px; font-size: 0.78rem; color: var(--muted); }
+    .note .desc {
+      margin: 10px 0 0;
+      font-size: 0.92rem;
+      color: #4b5563;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+
+    .files { margin-top: auto; padding-top: 14px; display: grid; gap: 8px; }
+
+    .file {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #fafaff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .ext {
+      flex: none;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #fff;
+      background: #6b7280;
+    }
+
+    .ext.pdf { background: var(--pdf); }
+    .ext.doc, .ext.docx { background: #2563eb; }
+    .ext.txt { background: #059669; }
+
+    .finfo { flex: 1; min-width: 0; }
+    .fname {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fsize { font-size: 0.74rem; color: var(--muted); }
+
+    .actions { display: flex; gap: 4px; flex: none; }
+
+    .link {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--primary-dark);
+      background: #e8e9fb;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+
+    .link:hover { background: #d6d8f7; }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 50px 16px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--card);
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+    }
+
+    .empty .big { font-size: 42px; }
+
+    /* ---------- Upload dialog ---------- */
+    dialog {
+      width: min(560px, calc(100% - 24px));
+      max-height: calc(100vh - 24px);
+      padding: 0;
+      border: none;
+      border-radius: 20px;
+      color: var(--text);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
+    }
+
+    dialog::backdrop { background: rgba(31, 41, 55, 0.55); backdrop-filter: blur(3px); }
+
+    .dlg { padding: 26px; }
+
+    .dlg-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .dlg-head h2 { margin: 0; font-size: 1.4rem; }
+    .dlg-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+    .close {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .close:hover { background: #f1f1f9; }
+
+    label.field-label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 0.9rem; }
+    .req { color: var(--danger); }
+
+    .dlg input[type="text"], .dlg textarea {
+      width: 100%;
+      padding: 12px 14px;
+      font: inherit;
+      color: inherit;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fafaff;
+    }
+
+    .dlg textarea { resize: vertical; min-height: 84px; }
+
+    .dlg input[type="text"]:focus, .dlg textarea:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+    }
+
+    .dropzone {
+      position: relative;
+      padding: 24px 14px;
+      text-align: center;
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      background: #fafaff;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: #eef0ff; }
+    .dropzone .icon { font-size: 34px; line-height: 1; }
+    .dropzone strong { display: block; margin-top: 6px; }
+    .dropzone strong span { color: var(--primary); text-decoration: underline; }
+    .dropzone small { display: block; margin-top: 4px; color: var(--muted); }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .badges { margin-top: 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .badge { padding: 3px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 999px; background: #e8e9fb; color: var(--primary-dark); }
+    .badge.pdf { background: #ffe4ea; color: var(--pdf); }
+
+    .picked { list-style: none; margin: 12px 0 0; padding: 0; }
+
+    .picked li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .remove {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      font-size: 19px;
+      line-height: 1;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .remove:hover { background: #fee2e2; color: var(--danger); }
+
+    .error {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: var(--danger);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+    }
+
+    .error.show { display: block; }
+
+    .progress { display: none; margin-top: 16px; height: 8px; overflow: hidden; background: #e8e9fb; border-radius: 99px; }
+    .progress.show { display: block; }
+    .progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.15s; }
+
+    .dlg .btn-primary { width: 100%; margin-top: 20px; padding: 14px; }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 30px);
+      padding: 12px 20px;
+      color: #fff;
+      font-weight: 600;
+      background: #111827;
+      border-radius: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 480px) {
+      .hero h1 { font-size: 1.6rem; }
+      .dlg { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>&#128218; Notes Library</h1>
+        <p>Browse, view and download notes shared by everyone.</p>
+      </div>
+      <button class="btn btn-light" id="openUpload" type="button">+ Upload notes</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="toolbar">
+      <input class="search" id="search" type="search" placeholder="Search by title, description or file name...">
+      <div class="pills" id="pills">
+        <button class="pill active" data-filter="all" type="button">All</button>
+        <button class="pill" data-filter="pdf" type="button">PDF</button>
+        <button class="pill" data-filter="word" type="button">Word</button>
+        <button class="pill" data-filter="txt" type="button">Text</button>
+      </div>
+    </div>
+
+    <div class="count" id="count"></div>
+    <section class="grid" id="grid" aria-live="polite"></section>
+  </main>
+
+  <dialog id="dialog">
+    <form class="dlg" id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
+      <div class="dlg-head">
+        <div>
+          <h2>Upload notes</h2>
+          <p>Everyone who visits the site will be able to see them.</p>
+        </div>
+        <button class="close" id="closeDialog" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <label class="field-label" for="title">Note title <span class="req">*</span></label>
+      <input id="title" name="title" type="text" maxlength="120" placeholder="e.g. SQL Views and TCL notes" required>
+
+      <label class="field-label" for="description">Description</label>
+      <textarea id="description" name="description" maxlength="1000" placeholder="What do these notes cover?"></textarea>
+
+      <label class="field-label" for="notes">Note files <span class="req">*</span></label>
+      <div class="dropzone" id="dropzone">
+        <div class="icon">&#128228;</div>
+        <strong>Drag &amp; drop files here or <span>browse</span></strong>
+        <small>Up to 10 files, max 10 MB each</small>
+        <div class="badges">
+          <span class="badge pdf">PDF</span>
+          <span class="badge">DOC</span>
+          <span class="badge">DOCX</span>
+          <span class="badge">TXT</span>
+        </div>
+        <input id="notes" name="notes" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf" multiple>
+      </div>
+
+      <ul class="picked" id="picked"></ul>
+      <div class="error" id="error" role="alert"></div>
+      <div class="progress" id="progress"><div id="bar"></div></div>
+
+      <button class="btn btn-primary" id="submitBtn" type="submit">Upload notes</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (function () {
+      var MAX_FILES = 10;
+      var MAX_SIZE = 10 * 1024 * 1024;
+      var ALLOWED = ['pdf', 'doc', 'docx', 'txt'];
+
+      var $ = function (id) { return document.getElementById(id); };
+      var grid = $('grid'), countEl = $('count'), searchEl = $('search');
+      var dialog = $('dialog'), form = $('uploadForm'), input = $('notes');
+      var dropzone = $('dropzone'), picked = $('picked'), errorBox = $('error');
+      var progress = $('progress'), bar = $('bar'), submitBtn = $('submitBtn');
+      var toast = $('toast');
+
+      var allNotes = [];
+      var filter = 'all';
+      var chosen = [];
+
+      /* ---------- helpers ---------- */
+      function formatSize(b) {
+        if (b < 1024) return b + ' B';
+        if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+        return (b / 1048576).toFixed(2) + ' MB';
+      }
+
+      function ext(name) {
+        var i = name.lastIndexOf('.');
+        return i === -1 ? '' : name.slice(i + 1).toLowerCase();
+      }
+
+      function el(tag, className, text) {
+        var e = document.createElement(tag);
+        if (className) e.className = className;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      var toastTimer;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 3000);
+      }
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.toggle('show', !!msg);
+      }
+
+      /* ---------- notes list ---------- */
+      function matchesFilter(file) {
+        if (filter === 'all') return true;
+        if (filter === 'word') return file.ext === 'doc' || file.ext === 'docx';
+        return file.ext === filter;
+      }
+
+      function visibleNotes() {
+        var q = searchEl.value.trim().toLowerCase();
+        return allNotes.filter(function (n) {
+          if (filter !== 'all' && !n.files.some(matchesFilter)) return false;
+          if (!q) return true;
+          var hay = (n.title + ' ' + n.description + ' ' + n.files.map(function (f) { return f.name; }).join(' ')).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+      }
+
+      function renderNotes() {
+        var notes = visibleNotes();
+        grid.innerHTML = '';
+
+        countEl.textContent = notes.length === allNotes.length
+          ? allNotes.length + ' note' + (allNotes.length === 1 ? '' : 's')
+          : notes.length + ' of ' + allNotes.length + ' notes';
+
+        if (!notes.length) {
+          var empty = el('div', 'empty');
+          empty.appendChild(el('div', 'big', allNotes.length ? '\uD83D\uDD0D' : '\uD83D\uDCED'));
+          empty.appendChild(el('p', '', allNotes.length
+            ? 'No notes match your search.'
+            : 'No notes yet. Be the first to upload one!'));
+          grid.appendChild(empty);
+          return;
+        }
+
+        notes.forEach(function (n) {
+          var card = el('article', 'note');
+          card.appendChild(el('h3', '', n.title));
+          card.appendChild(el('div', 'date', new Date(n.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })));
+          if (n.description) card.appendChild(el('p', 'desc', n.description));
+
+          var files = el('div', 'files');
+          n.files.forEach(function (f) {
+            var row = el('div', 'file');
+            row.appendChild(el('div', 'ext ' + f.ext, f.ext.toUpperCase()));
+
+            var info = el('div', 'finfo');
+            var nm = el('div', 'fname', f.name);
+            nm.title = f.name;
+            info.appendChild(nm);
+            info.appendChild(el('div', 'fsize', formatSize(f.size)));
+            row.appendChild(info);
+
+            var actions = el('div', 'actions');
+            if (f.viewable) {
+              var view = el('a', 'link', 'View');
+              view.href = f.url;
+              view.target = '_blank';
+              view.rel = 'noopener';
+              actions.appendChild(view);
+            }
+            var dl = el('a', 'link', 'Download');
+            dl.href = f.url + '?download=1';
+            actions.appendChild(dl);
+            row.appendChild(actions);
+
+            files.appendChild(row);
+          });
+          card.appendChild(files);
+          grid.appendChild(card);
+        });
+      }
+
+      function loadNotes() {
+        return fetch('/api/notes')
+          .then(function (r) { return r.json(); })
+          .then(function (data) { allNotes = data; renderNotes(); })
+          .catch(function () {
+            grid.innerHTML = '';
+            var e = el('div', 'empty');
+            e.appendChild(el('p', '', 'Could not load notes. Please refresh the page.'));
+            grid.appendChild(e);
+          });
+      }
+
+      searchEl.addEventListener('input', renderNotes);
+
+      $('pills').addEventListener('click', function (e) {
+        var btn = e.target.closest('.pill');
+        if (!btn) return;
+        filter = btn.getAttribute('data-filter');
+        Array.prototype.forEach.call(document.querySelectorAll('.pill'), function (p) {
+          p.classList.toggle('active', p === btn);
+        });
+        renderNotes();
+      });
+
+      /* ---------- dialog ---------- */
+      $('openUpload').addEventListener('click', function () { dialog.showModal(); });
+      $('closeDialog').addEventListener('click', function () { dialog.close(); });
+      dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+
+      /* ---------- file picking ---------- */
+      function syncInput() {
+        var dt = new DataTransfer();
+        chosen.forEach(function (f) { dt.items.add(f); });
+        input.files = dt.files;
+      }
+
+      function renderPicked() {
+        picked.innerHTML = '';
+        chosen.forEach(function (file, i) {
+          var li = document.createElement('li');
+          li.appendChild(el('div', 'ext ' + ext(file.name), ext(file.name).toUpperCase()));
+
+          var info = el('div', 'finfo');
+          var nm = el('div', 'fname', file.name);
+          nm.title = file.name;
+          info.appendChild(nm);
+          info.appendChild(el('div', 'fsize', formatSize(file.size)));
+          li.appendChild(info);
+
+          var rm = el('button', 'remove');
+          rm.type = 'button';
+          rm.innerHTML = '&times;';
+          rm.setAttribute('aria-label', 'Remove ' + file.name);
+          rm.addEventListener('click', function () {
+            chosen.splice(i, 1);
+            syncInput();
+            renderPicked();
+          });
+          li.appendChild(rm);
+          picked.appendChild(li);
+        });
+      }
+
+      function addFiles(list) {
+        var problems = [];
+        Array.prototype.forEach.call(list, function (file) {
+          if (ALLOWED.indexOf(ext(file.name)) === -1) { problems.push('"' + file.name + '" is not a supported type.'); return; }
+          if (file.size > MAX_SIZE) { problems.push('"' + file.name + '" is larger than 10 MB.'); return; }
+          if (chosen.some(function (f) { return f.name === file.name && f.size === file.size; })) return;
+          if (chosen.length >= MAX_FILES) { problems.push('You can upload at most ' + MAX_FILES + ' files.'); return; }
+          chosen.push(file);
+        });
+        syncInput();
+        renderPicked();
+        showError(problems.join(' '));
+      }
+
+      input.addEventListener('change', function () { addFiles(input.files); });
+
+      ['dragenter', 'dragover'].forEach(function (ev) {
+        dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(function (ev) {
+        dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.remove('dragover'); });
+      });
+      dropzone.addEventListener('drop', function (e) { addFiles(e.dataTransfer.files); });
+
+      /* ---------- upload ---------- */
+      function resetForm() {
+        form.reset();
+        chosen = [];
+        renderPicked();
+        showError('');
+        progress.classList.remove('show');
+        bar.style.width = '0';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload notes';
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!chosen.length) { showError('Please choose at least one note file.'); return; }
+
+        var data = new FormData();
+        data.append('title', $('title').value);
+        data.append('description', $('description').value);
+        chosen.forEach(function (f) { data.append('notes', f); });
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/upload');
+        xhr.setRequestHeader('Accept', 'application/json');
+
+        xhr.upload.onprogress = function (ev) {
+          if (ev.lengthComputable) bar.style.width = Math.round((ev.loaded / ev.total) * 100) + '%';
+        };
+
+        xhr.onload = function () {
+          var res = {};
+          try { res = JSON.parse(xhr.responseText); } catch (err) {}
+          if (xhr.status === 201) {
+            dialog.close();
+            resetForm();
+            showToast('Notes uploaded successfully!');
+            loadNotes();
+          } else {
+            showError(res.error || 'Upload failed. Please try again.');
+            progress.classList.remove('show');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Upload notes';
+          }
+        };
+
+        xhr.onerror = function () {
+          showError('Network error. Please check your connection and try again.');
+          progress.classList.remove('show');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Upload notes';
+        };
+
+        showError('');
+        progress.classList.add('show');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading...';
+        xhr.send(data);
+      });
+
+      loadNotes();
+    })();
+  </script>
+</body>
+</html>
